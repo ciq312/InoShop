@@ -1,0 +1,57 @@
+services:
+  product-service:
+    container_name: product-service
+    build:
+      context: ProductService
+      dockerfile: Presentation/Dockerfile
+    env_file:
+      - ProductService/Presentation/.env
+    ports:
+      - "${PRODUCT_PORT}:8080"
+    depends_on:
+        product-service-db: 
+          condition: service_healthy
+  user-service:
+    container_name: user-service
+    build:
+      context: UserService
+      dockerfile: Presentation/Dockerfile
+    env_file:
+      - UserService/Presentation/.env
+    ports:
+      - "${USER_PORT}:8080"
+    depends_on:
+        user-service-db: 
+          condition: service_healthy
+  product-service-db:
+    container_name: product-service-db
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    env_file:
+      - ProductService/Presentation/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - product-service-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  user-service-db:
+    container_name: user-service-db
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    env_file:
+      - UserService/Presentation/.env
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-service-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  product-service-db-data:
+  user-service-db-data:
