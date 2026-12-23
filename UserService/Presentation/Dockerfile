@@ -3,14 +3,20 @@ WORKDIR /App
 
 
 COPY . ./
-COPY ../Domain ./
-COPY ../UseCases ./
-COPY ../Infrastructure ./
 
 RUN dotnet restore "Presentation/Presentation.csproj"
 
 RUN dotnet publish -o out "Presentation/Presentation.csproj"
 
+FROM build AS migrationbuilder
+ENV PATH="$PATH:/root/.dotnet/tools"
+RUN dotnet tool install --global dotnet-ef --version 11.0.1
+RUN dotnet ef migrations bundle --project Infrastructure --startup-project Presentation --self-contained -r linux-x64 -o /migrations/migration
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS migrator
+WORKDIR /migrations
+COPY --from=migrationbuilder /migrations .
+ENTRYPOINT ["./migration"]
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0@sha256:7307feb1b08419ff3d001b9f0280fbc090f5ec31f8de3caddac5b460e9e284a9
 WORKDIR /App

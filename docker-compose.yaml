@@ -9,8 +9,18 @@ services:
     ports:
       - "${PRODUCT_PORT}:8080"
     depends_on:
-        product-service-db: 
-          condition: service_healthy
+      product-migrator:
+        condition: service_completed_successfully
+  product-migrator:
+    build:
+      context: ProductService
+      dockerfile: Presentation/Dockerfile
+      target: migrator
+    env_file:
+      - ProductService/Presentation/.env
+    depends_on:
+      user-service-db:
+        condition: service_healthy
   user-service:
     container_name: user-service
     build:
@@ -21,8 +31,18 @@ services:
     ports:
       - "${USER_PORT}:8080"
     depends_on:
-        user-service-db: 
-          condition: service_healthy
+        user-migrator:
+          condition: service_completed_successfully
+  user-migrator:
+    build:
+      context: UserService
+      dockerfile: Presentation/Dockerfile
+      target: migrator
+    env_file:
+      - UserService/Presentation/.env
+    depends_on:
+      user-service-db:
+        condition: service_healthy
   product-service-db:
     container_name: product-service-db
     image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
