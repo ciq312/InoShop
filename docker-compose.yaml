@@ -4,10 +4,11 @@ services:
     build:
       context: ProductService
       dockerfile: Presentation/Dockerfile
-    env_file:
-      - ProductService/Presentation/.env
+    environment:
+      ConnectionStrings__DefaultConnection : Host=product-service-db;Port=5432;Database=${PRODUCT_POSTGRES_DB};Username=${PRODUCT_POSTGRES_USER};Password=${PRODUCT_POSTGRES_PASSWORD}
+         
     ports:
-      - "${PRODUCT_PORT}:8080"
+      - "${PRODUCT_APP_PORT}:8080"
     depends_on:
       product-migrator:
         condition: service_completed_successfully
@@ -16,20 +17,20 @@ services:
       context: ProductService
       dockerfile: Presentation/Dockerfile
       target: migrator
-    env_file:
-      - ProductService/Presentation/.env
+    environment:
+      ConnectionStrings__DefaultConnection : Host=product-service-db;Port=5432;Database=${PRODUCT_POSTGRES_DB};Username=${PRODUCT_POSTGRES_USER};Password=${PRODUCT_POSTGRES_PASSWORD}
     depends_on:
-      user-service-db:
+      product-service-db:
         condition: service_healthy
   user-service:
     container_name: user-service
     build:
       context: UserService
       dockerfile: Presentation/Dockerfile
-    env_file:
-      - UserService/Presentation/.env
+    environment:
+      ConnectionStrings__DefaultConnection : Host=user-service-db;Port=5432;Database=${USER_POSTGRES_DB};Username=${USER_POSTGRES_USER};Password=${USER_POSTGRES_PASSWORD}
     ports:
-      - "${USER_PORT}:8080"
+      - "${USER_APP_PORT}:8080"
     depends_on:
         user-migrator:
           condition: service_completed_successfully
@@ -38,16 +39,18 @@ services:
       context: UserService
       dockerfile: Presentation/Dockerfile
       target: migrator
-    env_file:
-      - UserService/Presentation/.env
+    environment:
+      ConnectionStrings__DefaultConnection : Host=user-service-db;Port=5432;Database=${USER_POSTGRES_DB};Username=${USER_POSTGRES_USER};Password=${USER_POSTGRES_PASSWORD}
     depends_on:
       user-service-db:
         condition: service_healthy
   product-service-db:
     container_name: product-service-db
     image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-    env_file:
-      - ProductService/Presentation/.env
+    environment:
+      - POSTGRES_DB=${PRODUCT_POSTGRES_DB}
+      - POSTGRES_USER=${PRODUCT_POSTGRES_USER}
+      - POSTGRES_PASSWORD=${PRODUCT_POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -60,8 +63,10 @@ services:
   user-service-db:
     container_name: user-service-db
     image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
-    env_file:
-      - UserService/Presentation/.env
+    environment:
+      - POSTGRES_DB=${USER_POSTGRES_DB}
+      - POSTGRES_USER=${USER_POSTGRES_USER}
+      - POSTGRES_PASSWORD=${USER_POSTGRES_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
